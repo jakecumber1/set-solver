@@ -94,52 +94,100 @@ def check_board(board):
     simply trying each permuation of 3 cards, this solution does not scale, but the board only has 12 cards"""
     for i in range (0, 4):
         for j in range(0, 3):
-            card_a = board[i][j]
-            for x in range (i, 4):
-                for y in range (0, 3):
-                    if (x == i and y <= j):
-                        continue
-                    else:
-                        card_b = board[x][y]
-                        for a in range(y, 4):
-                            for b in range(0, 3):
-                                if (a == x and b <= y):
-                                    continue
-                                else:
-                                    card_c = board[a][b]
-                                    if (is_set(card_a, card_b, card_c)):
-                                        print("set!")
-                                        return((i, j), (x, y), (a, b))
+            if (board[i][j] is not None):
+                card_a = board[i][j]
+                for x in range (i, 4):
+                    for y in range (0, 3):
+                        if ((x == i and y <= j) or board[x][y] is None):
+                            continue
+                        else:
+                            card_b = board[x][y]
+                            for a in range(y, 4):
+                                for b in range(0, 3):
+                                    if ((a == x and b <= y) or board[a][b] is None):
+                                        continue
+                                    else:
+                                        card_c = board[a][b]
+                                        if (is_set(card_a, card_b, card_c)):
+                                            print("set!")
+                                            return((i, j), (x, y), (a, b))
     #No sets were found return None
     return None
-if __name__ == "__main__":
-    #Test deck building and shuffling really quick
+
+#Remove the set cards from the deck and replace them with the top card of the deck
+#inputs are our coords from check_board
+def replace_set(coord_a, coord_b, coord_c, deck, board):
+    if (len(deck) >= 3):
+        board[coord_a[0]][coord_a[1]] = deck.pop()
+        board[coord_b[0]][coord_b[1]] = deck.pop()
+        board[coord_c[0]][coord_c[1]] = deck.pop()
+    elif (len(deck) == 2):
+        board[coord_a[0]][coord_a[1]] = deck.pop()
+        board[coord_b[0]][coord_b[1]] = deck.pop()
+        board[coord_c[0]][coord_c[1]] = None
+    elif (len(deck) == 1):
+        board[coord_a[0]][coord_a[1]] = deck.pop()
+        board[coord_b[0]][coord_b[1]] = None
+        board[coord_c[0]][coord_c[1]] = None
+    else:
+        board[coord_a[0]][coord_a[1]] = None
+        board[coord_b[0]][coord_b[1]] = None
+        board[coord_c[0]][coord_c[1]] = None
+
+#if there is no set, replace 3 random cards with cards from the top of the deck
+def replace_random(deck, board):
+    cards = list(range(0, 12))
+    if (len(deck) >= 3):
+        card_a = random.choice(cards)
+        cards.remove(card_a)
+        card_b = random.choice(cards)
+        cards.remove(card_b)
+        card_c = random.choice(cards)
+        #floor div gives us the row, mod gives us the column
+        x = (card_a // 3)
+        y = (card_a % 3)
+        i = (card_b // 3)
+        j = (card_b % 3)
+        a = (card_c // 3)
+        b = (card_c % 3)
+        board[x][y] = deck.pop()
+        board[i][j] = deck.pop()
+        board[a][b] = deck.pop()
+
+
+#handles simulation loop of set game, returns list of completed sets
+def play_game():
+    complete_sets = []
     deck = build_set_deck()
-    deck[0].print_card()
-    deck[-1].print_card()
     deck = shuffle_deck(deck)
-    deck[0].print_card()
-    deck[-1].print_card()
-    #Test set checking
-    card_a = set_card("oval", "empty", "orange", 1)
-    card_b = set_card("diamond", "empty", "orange", 2)
-    card_c = set_card("squiggle", "empty", "orange", 3)
-    card_d = set_card("oval", "empty", "orange", 3)
-    #return true
-    print(is_set(card_a, card_b, card_c))
-    #return false
-    print(is_set(card_a, card_b, card_d))
-    #Build game board
-    print(len(deck))
     board = build_set_board(deck)
-    print(len(deck))
-    board[0][0].print_card()
-    board[0][1].print_card()
-    solution = check_board(board)
-    if (solution is not None):
-        card_a = board[solution[0][0]][solution[0][1]]
-        card_b = board[solution[1][0]][solution[1][1]]
-        card_c = board[solution[2][0]][solution[2][1]]
-        card_a.print_card()
-        card_b.print_card()
-        card_c.print_card()
+    while True:
+        #check the board for a set
+        set = check_board(board)
+        #see if we found a set
+        if (set is None):
+            #if there is no set, check deck length and see if we should end
+            #i haven't done the math, but i have a sneaking suspicion 13 cards
+            #guarentees a set, so as long as the deck isn't empty, continue
+            if (len(deck) >= 3):
+                replace_random(deck, board)
+            else:
+                #deck is essentially empty, so break the loop
+                break
+        else:
+            card_a = board[set[0][0]][set[0][1]]
+            card_b = board[set[1][0]][set[1][1]]
+            card_c = board[set[2][0]][set[2][1]]
+            to_append = [card_a, card_b, card_c]
+            complete_sets.append(to_append)
+            replace_set(set[0], set[1], set[2], deck, board)
+    return complete_sets
+
+if __name__ == "__main__":
+    complete_sets = play_game()
+    i = 0
+    for set in complete_sets:
+        print("set: ", i)
+        for card in set:
+            card.print_card()
+        i = i + 1
